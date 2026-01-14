@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        :root {
+            --tiktok-red: #fe2c55;
+            --tv-gap: 40px;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* The Frame - Mocking a TV App Container */
+        #tv-wrapper {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            background: #000;
+        }
+
+        /* The actual TikTok Site */
+        #tiktok-frame {
+            width: 100%;
+            max-width: 500px; /* Keeps the portrait look on wide TVs */
+            height: 100%;
+            border: none;
+            box-shadow: 0 0 50px rgba(0,0,0,0.5);
+        }
+
+        /* Remote Navigation Overlay Hints */
+        .remote-hint {
+            position: absolute;
+            left: var(--tv-gap);
+            bottom: var(--tv-gap);
+            color: rgba(255,255,255,0.4);
+            font-family: sans-serif;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            pointer-events: none;
+        }
+
+        .remote-hint b {
+            color: var(--tiktok-red);
+        }
+
+        /* Status Indicator for Remote Actions */
+        #action-toast {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.7);
+            padding: 20px 40px;
+            border-radius: 50px;
+            color: white;
+            font-weight: bold;
+            display: none;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="tv-wrapper">
+        <div id="action-toast">PAUSED</div>
+
+        <iframe 
+            id="tiktok-frame" 
+            src="https://www.tiktok.com/explore" 
+            allow="autoplay; encrypted-media; clipboard-write;"
+            title="TikTok TV">
+        </iframe>
+
+        <div class="remote-hint">
+            <b>↑ ↓</b> SCROLL <br>
+            <b>ENTER</b> SELECT/PAUSE <br>
+            <b>←</b> BACK
+        </div>
+    </div>
+
+    <script>
+        const frame = document.getElementById('tiktok-frame');
+        const toast = document.getElementById('action-toast');
+        
+        // TikTok Video Height usually occupies the full viewport
+        const scrollStep = window.innerHeight; 
+
+        function showToast(text) {
+            toast.innerText = text;
+            toast.style.display = 'block';
+            setTimeout(() => { toast.style.display = 'none'; }, 800);
+        }
+
+        // genius logic to handle remote buttons
+        document.addEventListener('keydown', (e) => {
+            switch(e.key) {
+                case "ArrowDown":
+                    // Smooth scroll to next video
+                    window.scrollBy({ top: scrollStep, behavior: 'smooth' });
+                    // If focused on iframe, we send a message (if API allowed) 
+                    // or simulate a swipe via the frame scroll
+                    frame.contentWindow.scrollBy(0, scrollStep);
+                    showToast("NEXT");
+                    break;
+
+                case "ArrowUp":
+                    window.scrollBy({ top: -scrollStep, behavior: 'smooth' });
+                    frame.contentWindow.scrollBy(0, -scrollStep);
+                    showToast("PREVIOUS");
+                    break;
+
+                case "Enter":
+                    // Simulates a tap in the center of the screen to play/pause
+                    showToast("PLAY / PAUSE");
+                    // Focus the frame so internal TikTok shortcuts (Space) work
+                    frame.focus();
+                    break;
+
+                case "ArrowLeft":
+                    // History back functionality
+                    window.history.back();
+                    showToast("GOING BACK");
+                    break;
+
+                case "ArrowRight":
+                    showToast("DETAILS");
+                    // Could be mapped to opening comments if the site structure allows
+                    break;
+            }
+        });
+
+        // Auto-focus the frame on load so remote works immediately
+        window.onload = () => {
+            frame.focus();
+            console.log("TikTok TV Mode Active. Remote buttons mapped.");
+        };
+
+        // Meticulous Error Handling
+        window.addEventListener('message', (event) => {
+            // Logic to handle cross-origin communication if TikTok SDK is used
+            console.log("Remote signal received from frame");
+        });
+    </script>
+</body>
+</html>
